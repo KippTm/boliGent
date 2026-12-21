@@ -1,0 +1,122 @@
+# ==============================================================================
+# boliGent — Copenhagen Apartment Finder Configuration
+# ==============================================================================
+# Copy this file to `config.yml` and edit the values below.
+# Every setting here is optional; defaults are tuned for Copenhagen proper.
+
+search:
+  # Maximum TOTAL monthly cost in DKK (rent + aconto / utilities).
+  max_price_dkk: 10000
+
+  # Some rental sites only show base rent (ekskl. aconto) on search pages.
+  # Keep this at 0 so you never miss a cheap apartment whose aconto isn't listed
+  # (alerts clearly label "+ aconto ukendt"). Set e.g. 800 to add a safety buffer.
+  assumed_aconto_when_missing_dkk: 0
+
+  # Minimum and optional maximum apartment size in square meters (m²).
+  min_sqm: 50
+  max_sqm: null
+
+  # Optional room limits (set to null for no limit, or e.g. 2 for 2+ rooms).
+  min_rooms: null
+  max_rooms: null
+
+  # Postal codes corresponding to actual Copenhagen + Frederiksberg
+  # (excludes Brønshøj 2700, Vanløse 2720, and Greater Copenhagen suburbs).
+  # You can add/remove single postcodes (2100) or ranges ("1000-1499").
+  postal_codes:
+    - "1000-1499"  # Indre By (København K)
+    - "1500-1799"  # Vesterbro (København V)
+    - "1800-2000"  # Frederiksberg C & Frederiksberg
+    - 2100         # Østerbro (København Ø)
+    - 2150         # Nordhavn
+    - 2200         # Nørrebro (København N)
+    - 2300         # Amager / København S / Ørestad / Islands Brygge
+    - 2400         # Nordvest (København NV)
+    - 2450         # Sydhavn (København SV)
+    - 2500         # Valby
+    # Uncomment below if you also want outer København:
+    # - 2700       # Brønshøj
+    # - 2720       # Vanløse
+
+  # Keep listings if a site does not publish a postal code or district name?
+  include_unknown_postcode: false
+
+  # Filter out common Copenhagen noise:
+  exclude_rooms: true            # Exclude single rooms (værelser)
+  exclude_swaps: true            # Exclude apartment swaps (byttebolig)
+  exclude_student_housing: true  # Exclude student-only flats (ungdomsbolig)
+
+  # Exclude short-term sublets (fremleje) shorter than this many months.
+  # Unlimited leases ("Ubegrænset") always pass. Set to null to allow any length.
+  min_rental_months: 12
+  unlimited_only: false
+
+  # Optional amenities (null = don't care, true = required, false = excluded).
+  # By default, listings that don't publish an amenity are kept so gems aren't hidden.
+  pets_allowed: null
+  balcony: null
+  elevator: null
+  strict_amenities: false
+
+  # Reject listings whose title or address contains any of these words.
+  exclude_keywords:
+    - byttebolig
+    - bytte
+    - ungdomsbolig
+    - studiebolig
+    - værelse
+
+schedule:
+  # How often `boligent watch` (the default Docker mode) checks for new listings.
+  # Default: 300 seconds (5 minutes) — fast enough for Copenhagen without getting
+  # rate-limited. You can lower this (minimum 30s), e.g. 60 for every minute.
+  poll_interval_seconds: 300
+
+  # Random +/- percentage jitter so checks don't look like a metronomic bot.
+  jitter_percent: 15
+
+sources:
+  # Comment out any source you don't want to scrape.
+  enabled:
+    - boligportal   # Largest Danish rental portal (includes aconto & filters)
+    - heimstaden    # Direct institutional landlord (no middleman paywall)
+    - balder        # Direct institutional landlord (no middleman paywall)
+    - edc           # Major Danish real estate & rental portal
+    - lejebolig     # Major Danish rental portal
+  max_pages_per_source: 3
+  request_timeout_seconds: 20
+
+notifications:
+  # Print new matches to terminal / Docker logs.
+  console: true
+
+  # true = send alerts for all current matches on the very first run.
+  # false = save current matches silently on run #1 and only alert on NEW ones after.
+  notify_on_first_run: true
+
+  # Also alert if a previously seen apartment drops in price!
+  notify_on_price_drop: true
+
+  # --- Option A: ntfy.sh (easiest mobile push — zero account needed) ---
+  # 1. Install the "ntfy" app on iOS or Android.
+  # 2. Pick a hard-to-guess secret topic name (anyone who knows it can read alerts).
+  # 3. Subscribe to that topic in the ntfy app, then set `enabled: true` below.
+  ntfy:
+    enabled: false
+    server: "https://ntfy.sh"
+    topic: "replace-with-a-secret-random-topic-name"
+    token: null        # Only needed if using a private/self-hosted ntfy server
+    priority: default  # min | low | default | high | urgent
+
+  # --- Option B: Telegram Bot (rich formatted cards with direct link) ---
+  # See docs/SETUP_GUIDE.md for the 2-minute @BotFather walkthrough.
+  telegram:
+    enabled: false
+    bot_token: "123456789:REPLACE_WITH_YOUR_BOT_TOKEN"
+    chat_id: "REPLACE_WITH_YOUR_CHAT_ID"
+
+storage:
+  # Local SQLite database that remembers already-seen apartments.
+  # Inside Docker, /app/data is mounted to ./data on your computer.
+  db_path: "data/boligent.db"

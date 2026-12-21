@@ -1,0 +1,28 @@
+[project]
+name = "boligent"
+version = "0.1.0"
+description = "Configurable Copenhagen rental apartment finder with ntfy.sh & Telegram alerts"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "beautifulsoup4>=4.12.0",
+    "click>=8.1.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.7.0",
+    "pyyaml>=6.0.1",
+]
+
+[project.scripts]
+boligent = "boligent.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/boligent"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]

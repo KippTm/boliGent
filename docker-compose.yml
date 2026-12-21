@@ -1,0 +1,14 @@
+services:
+  boligent:
+    # Builds locally from this folder. If you distribute a prebuilt image
+    # (e.g. ghcr.io/youruser/boligent:latest), replace `build: .` with `image: ...`.
+    build: .
+    image: boligent:latest
+    container_name: boligent
+    restart: unless-stopped
+    volumes:
+      - ./config.yml:/app/config.yml:ro
+      - ./data:/app/data
+    environment:
+      - TZ=Europe/Copenhagen
+    command: ["watch", "-c", "/app/config.yml"]

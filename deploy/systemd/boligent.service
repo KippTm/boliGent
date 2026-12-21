@@ -1,0 +1,21 @@
+# Systemd oneshot service template for running boliGent via Docker on a timer.
+# Copy to ~/.config/systemd/user/boligent.service (or /etc/systemd/system/boligent.service)
+# and replace %h/boligent with the folder containing your config.yml and data/ directory.
+
+[Unit]
+Description=boliGent Copenhagen apartment check (one-shot)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker run --rm \
+  --name boligent-oneshot \
+  -e TZ=Europe/Copenhagen \
+  -v %h/boligent/config.yml:/app/config.yml:ro \
+  -v %h/boligent/data:/app/data \
+  boligent:latest run -c /app/config.yml
+
+# Alternative without Docker (running directly via uv):
+# WorkingDirectory=%h/boligent
+# ExecStart=/usr/bin/env uv run boligent run -c %h/boligent/config.yml

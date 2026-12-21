@@ -1,0 +1,22 @@
+# Alternative long-lived systemd service (runs `boligent watch` in one container).
+# Prefer this over boligent.timer if you want zero per-run container startup overhead.
+
+[Unit]
+Description=boliGent Copenhagen apartment watcher (long-lived Docker container)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Restart=always
+RestartSec=15
+ExecStartPre=-/usr/bin/docker rm -f boligent
+ExecStart=/usr/bin/docker run --rm \
+  --name boligent \
+  -e TZ=Europe/Copenhagen \
+  -v %h/boligent/config.yml:/app/config.yml:ro \
+  -v %h/boligent/data:/app/data \
+  boligent:latest watch -c /app/config.yml
+ExecStop=/usr/bin/docker stop boligent
+
+[Install]
+WantedBy=default.target

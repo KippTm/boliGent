@@ -1,0 +1,16 @@
+# Systemd timer template paired with boligent.service.
+# Copy to ~/.config/systemd/user/boligent.timer (or /etc/systemd/system/boligent.timer).
+
+[Unit]
+Description=Run boliGent Copenhagen apartment check periodically
+
+[Timer]
+# Default: every 5 minutes (recommended to avoid site rate limits).
+# To run every 1 minute instead, change OnUnitActiveSec to `1min` and RandomizedDelaySec to `10s`.
+OnBootSec=1min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
