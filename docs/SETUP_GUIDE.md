@@ -31,7 +31,7 @@ Total setup time: **~10 minutes**.
    - **macOS:** Right-click → *Open with* → **TextEdit** (make sure *Format → Make Plain Text* is enabled so quotes don't turn into smart quotes).
 
 The default search settings are already set up for Copenhagen proper:
-- **Max total monthly cost (`max_price_dkk`):** `10000` kr (rent + aconto)
+- **Max total monthly cost (`max_price_dkk`):** `12000` kr (rent + aconto)
 - **Minimum size (`min_sqm`):** `50` m²
 - **Areas (`postal_codes`):** Indre By (`1000-1499`), Vesterbro (`1500-1799`), Frederiksberg (`1800-2000`), Østerbro (`2100`), Nordhavn (`2150`), Nørrebro (`2200`), Amager/Kbh S (`2300`), Nordvest (`2400`), Sydhavn (`2450`), Valby (`2500`).
 - **Automatic cleanup:** Single rooms (*værelser*), swaps (*byttebolig*), student-only housing (*ungdomsbolig*), and short sublets under 12 months are automatically filtered out.
@@ -145,7 +145,7 @@ Whenever you change `config.yml` (for example raising `max_price_dkk` to `11500`
 
 - **"Config file not found"**: Make sure you renamed the copy to `config.yml` (not `config.yml.txt` — Windows Notepad sometimes hides `.txt` extensions!).
 - **No test alert on Telegram**: Double-check that you tapped **Start** in a chat with your bot before testing, and that both `bot_token` and `chat_id` are wrapped in quotes `"..."`.
-- **No alerts yet after starting**: `max_price_dkk: 10000` for `≥ 50 m²` in central Copenhagen is very competitive — sometimes 0 apartments match right now, and alerts will arrive as soon as a new one drops! To verify live scraping works, run:
+- **No alerts yet after starting**: `max_price_dkk: 12000` for `≥ 50 m²` in central Copenhagen is competitive — sometimes only a handful of apartments match right now, and alerts will arrive as soon as a new one drops! To verify live scraping works, run:
   ```bash
   docker compose run --rm boligent run --dry-run -c /app/config.yml
   ```

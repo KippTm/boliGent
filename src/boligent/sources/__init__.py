@@ -5,12 +5,14 @@ from boligent.sources.base import BaseSource, SourceResult
 from boligent.sources.boligportal import BoligPortalSource
 from boligent.sources.edc import EdcSource
 from boligent.sources.heimstaden import HeimstadenSource
+from boligent.sources.kereby import KerebySource
 from boligent.sources.lejebolig import LejeboligSource
 
 SOURCE_REGISTRY: dict[str, type[BaseSource]] = {
     BoligPortalSource.name: BoligPortalSource,
     HeimstadenSource.name: HeimstadenSource,
     BalderSource.name: BalderSource,
+    KerebySource.name: KerebySource,
     EdcSource.name: EdcSource,
     LejeboligSource.name: LejeboligSource,
 }

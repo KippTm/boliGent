@@ -27,21 +27,30 @@ class EdcSource(BaseSource):
         *,
         max_pages: int = 3,
     ) -> list[Listing]:
-        del search
         cities = ["koebenhavn", "frederiksberg"]
         listings_by_id: dict[str, Listing] = {}
 
         for city_slug in cities:
+            # Fetch cheapest-first pages (sort=23 uses Danish pagination ?side=N)
+            # plus page 1 of default newest order so fresh listings are caught quickly.
             for page in range(1, max_pages + 1):
-                url = f"{_BASE_URL}/lejebolig/{city_slug}/"
-                if page > 1:
-                    url = f"{url}?page={page}"
+                url = f"{_BASE_URL}/lejebolig/{city_slug}/?sort=23&side={page}"
                 resp = get_with_backoff(client, url)
                 page_listings, total_pages = self.parse_html(resp.text)
                 for item in page_listings:
                     listings_by_id[item.external_id] = item
-                if not page_listings or page >= total_pages:
+                # Early-stop once cheapest-first page already exceeds search budget
+                if (
+                    not page_listings
+                    or page >= total_pages
+                    or min(it.rent_dkk for it in page_listings) > search.max_price_dkk
+                ):
                     break
+
+            newest_resp = get_with_backoff(client, f"{_BASE_URL}/lejebolig/{city_slug}/")
+            newest_listings, _ = self.parse_html(newest_resp.text)
+            for item in newest_listings:
+                listings_by_id[item.external_id] = item
 
         return list(listings_by_id.values())
 

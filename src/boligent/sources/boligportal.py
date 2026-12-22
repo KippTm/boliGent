@@ -68,10 +68,17 @@ class BoligPortalSource(BaseSource):
     def parse_html(cls, html: str) -> tuple[list[Listing], int]:
         soup = BeautifulSoup(html, "html.parser")
         store_tag = soup.find("script", id="store")
-        if not store_tag or not store_tag.string:
+        raw_store = store_tag.get_text() if store_tag else ""
+        if not raw_store.strip():
+            title = soup.title.get_text(strip=True) if soup.title else "unknown"
+            logger.warning(
+                "BoligPortal page missing <script id='store'> (page title=%r, len=%d) — possible rate-limit or layout change",
+                title,
+                len(html),
+            )
             return [], 0
 
-        data = json.loads(store_tag.string)
+        data = json.loads(raw_store)
         page_props = data.get("props", {}).get("page_props", {})
         raw_results = page_props.get("results") or []
         total_count = int(page_props.get("result_count") or len(raw_results))

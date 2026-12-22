@@ -6,7 +6,7 @@
 
 search:
   # Maximum TOTAL monthly cost in DKK (rent + aconto / utilities).
-  max_price_dkk: 10000
+  max_price_dkk: 12000
 
   # Some rental sites only show base rent (ekskl. aconto) on search pages.
   # Keep this at 0 so you never miss a cheap apartment whose aconto isn't listed
@@ -82,6 +82,7 @@ sources:
     - boligportal   # Largest Danish rental portal (includes aconto & filters)
     - heimstaden    # Direct institutional landlord (no middleman paywall)
     - balder        # Direct institutional landlord (no middleman paywall)
+    - kereby        # Direct institutional landlord in central Copenhagen (no waitlist)
     - edc           # Major Danish real estate & rental portal
     - lejebolig     # Major Danish rental portal
   max_pages_per_source: 3

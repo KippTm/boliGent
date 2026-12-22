@@ -5,6 +5,7 @@ from boligent.sources.balder import BalderSource
 from boligent.sources.boligportal import BoligPortalSource
 from boligent.sources.edc import EdcSource
 from boligent.sources.heimstaden import HeimstadenSource
+from boligent.sources.kereby import KerebySource
 from boligent.sources.lejebolig import LejeboligSource
 
 
@@ -162,6 +163,35 @@ class TestSourceParsers(unittest.TestCase):
         self.assertEqual(item.rooms, 2.0)
         self.assertEqual(item.city_area, "Nørrebro")
         self.assertEqual(item.postal_code, 2200)
+        self.assertTrue(item.is_unlimited)
+
+    def test_kereby_parser_only_includes_available(self) -> None:
+        html = """
+        <article class="jorato-case-card" data-card-id="28943" data-rent="10117" data-rooms="2" data-size="64" data-state="reserved" data-zip="2300">
+          <div class="jorato-case-card__link">
+            <span class="jorato-case-card__location-text">Rodosvej 3, 1. th, 2300 København S</span>
+          </div>
+        </article>
+        <article class="jorato-case-card" data-card-id="28805" data-rent="11500" data-req="Altan|Elevator" data-rooms="2" data-size="68" data-state="available" data-zip="2200">
+          <a class="jorato-case-card__link" href="https://kereby.dk/bolig/norrebrogade-10-2200-kobenhavn-n/">
+            <img class="jorato-case-card__slide-img" src="https://media.jorato.com/main.webp" />
+            <span class="jorato-case-card__location-text">Nørrebrogade 10, 2. tv, 2200 København N</span>
+            <p class="jorato-case-card__headline">Lys 2-værelses lejlighed på Nørrebro</p>
+          </a>
+        </article>
+        """
+        items = KerebySource.parse_html(html)
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertEqual(item.external_id, "28805")
+        self.assertEqual(item.rent_dkk, 11500)
+        self.assertEqual(item.sqm, 68.0)
+        self.assertEqual(item.rooms, 2.0)
+        self.assertEqual(item.postal_code, 2200)
+        self.assertEqual(item.city_area, "København N")
+        self.assertEqual(item.address, "Nørrebrogade 10, 2. tv")
+        self.assertTrue(item.balcony)
+        self.assertTrue(item.elevator)
         self.assertTrue(item.is_unlimited)
 
 

@@ -4,14 +4,15 @@ A lightweight, configurable Python tool for monitoring Copenhagen rental apartme
 
 ## Features
 
-- **5 verified Copenhagen sources** (fault-isolated — if one site changes or times out, the others keep working):
+- **6 verified Copenhagen sources** (fault-isolated — if one site changes or times out, the others keep working):
   - **BoligPortal** (`boligportal`) — Denmark's largest rental portal (includes base rent + aconto, rental period, features)
   - **Heimstaden** (`heimstaden`) — Direct institutional landlord (no middleman paywall)
   - **Balder** (`balder`) — Direct institutional landlord (no middleman paywall)
+  - **Kereby** (`kereby`) — Direct institutional landlord in central Copenhagen (no waitlist, no paywall)
   - **EDC Lejebolig** (`edc`) — Major Danish real estate & rental portal
   - **Lejebolig.dk** (`lejebolig`) — Major Danish rental portal
 - **Human-friendly YAML configuration** (`config.example.yml`):
-  - Default target: **≤ 10,000 DKK/month total (rent + aconto)**, **≥ 50 m²**, **Copenhagen proper + Frederiksberg** (`1000-2000`, `2100`, `2150`, `2200`, `2300`, `2400`, `2450`, `2500` — excluding Brønshøj, Vanløse, and Greater Copenhagen).
+  - Default target: **≤ 12,000 DKK/month total (rent + aconto)**, **≥ 50 m²**, **Copenhagen proper + Frederiksberg** (`1000-2000`, `2100`, `2150`, `2200`, `2300`, `2400`, `2450`, `2500` — excluding Brønshøj, Vanløse, and Greater Copenhagen).
   - Built-in noise filters: excludes single rooms (*værelser*), swaps (*byttebolig*), student-only housing (*ungdomsbolig*), and short sublets (`min_rental_months: 12`).
 - **Zero spam**: SQLite tracks seen listings (`data/boligent.db`) and alerts only on **new matches** and **price drops**.
 - **Two execution modes**:
@@ -84,7 +85,7 @@ boliGent/
 │   ├── filters.py              # Total cost, m², rooms, postcode, exclusion filters
 │   ├── store.py                # SQLite deduplication & price-drop tracking
 │   ├── runner.py               # Fault-isolated orchestrator & jittered watch loop
-│   ├── sources/                # Independent scraper adapters (5 verified sources)
+│   ├── sources/                # Independent scraper adapters (6 verified sources)
 │   └── notifiers/              # console, ntfy.sh, Telegram
 ├── deploy/
 │   ├── systemd/                # boligent.service, boligent.timer, boligent-daemon.service

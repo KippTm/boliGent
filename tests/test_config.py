@@ -10,8 +10,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 class TestConfig(unittest.TestCase):
     def test_example_config_loads_with_expected_defaults(self) -> None:
         cfg = load_config(REPO_ROOT / "config.example.yml")
-        self.assertEqual(cfg.search.max_price_dkk, 10000)
+        self.assertEqual(cfg.search.max_price_dkk, 12000)
         self.assertEqual(cfg.search.min_sqm, 50)
+        self.assertIn("kereby", cfg.sources.enabled)
         postcodes = cfg.search.resolved_postcodes()
         self.assertIn(2000, postcodes)  # Frederiksberg included
         self.assertIn(2200, postcodes)  # Nørrebro included

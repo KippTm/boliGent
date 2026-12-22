@@ -8,12 +8,12 @@ from pydantic import BaseModel, Field, ValidationError, field_validator, model_v
 
 from boligent.postcodes import DEFAULT_COPENHAGEN_POSTCODE_SPECS, parse_postcode_specs
 
-ALL_SOURCE_NAMES = ("boligportal", "heimstaden", "balder", "edc", "lejebolig")
+ALL_SOURCE_NAMES = ("boligportal", "heimstaden", "balder", "kereby", "edc", "lejebolig")
 
 
 class SearchConfig(BaseModel):
     max_price_dkk: int = Field(
-        default=10000,
+        default=12000,
         ge=500,
         description="Maximum total monthly cost in DKK (rent + aconto).",
     )
@@ -103,7 +103,7 @@ class ScheduleConfig(BaseModel):
 
 
 class SourcesConfig(BaseModel):
-    enabled: list[Literal["boligportal", "heimstaden", "balder", "edc", "lejebolig"]] = Field(
+    enabled: list[Literal["boligportal", "heimstaden", "balder", "kereby", "edc", "lejebolig"]] = Field(
         default_factory=lambda: list(ALL_SOURCE_NAMES)
     )
     max_pages_per_source: int = Field(default=3, ge=1, le=20)
