@@ -41,7 +41,9 @@ class BoligPortalSource(BaseSource):
         max_pages: int = 3,
     ) -> list[Listing]:
         section = "lejligheder" if search.exclude_rooms else "lejeboliger"
-        cities = ["k%C3%B8benhavn", "frederiksberg"]
+        # BoligPortal's `københavn` index already includes Frederiksberg (1800-2000),
+        # whereas querying `/frederiksberg/` separately returns 0 results.
+        cities = ["k%C3%B8benhavn"]
         listings_by_id: dict[str, Listing] = {}
 
         for city_slug in cities:

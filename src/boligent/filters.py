@@ -5,6 +5,17 @@ import re
 from boligent.config import SearchConfig
 from boligent.models import Listing
 
+_ENGLISH_ROOM_RE = re.compile(
+    r"(?:"
+    r"(?<!\d)(?<!\d-)(?<!\d )\broom\s+(?:available|for\s+rent|to\s+rent)\b"
+    r"|\broom\s+in\s+(?:a\s+)?shared\b"
+    r"|^\s*(?:(?:a|bright|nice|cozy|cosy|large|small|spacious|quiet|sunny|furnished|unfurnished|big|lovely)\s+){0,2}room\s+in\b"
+    r"|\b(?:single|private|shared)\s+room\b"
+    r"|\b(?:roommate|flatmate|flatshare|room\s*share)\b"
+    r")",
+    re.IGNORECASE,
+)
+
 
 def matches_search(listing: Listing, cfg: SearchConfig) -> tuple[bool, str | None]:
     """Evaluate a listing against SearchConfig.
@@ -40,8 +51,11 @@ def matches_search(listing: Listing, cfg: SearchConfig) -> tuple[bool, str | Non
         return False, f"postal code {listing.postal_code} not in allowed set"
 
     # 5. Property type exclusions
-    if cfg.exclude_rooms and listing.property_type == "room":
-        return False, "room excluded"
+    if cfg.exclude_rooms:
+        if listing.property_type == "room":
+            return False, "room excluded"
+        if _ENGLISH_ROOM_RE.search(listing.title):
+            return False, "room excluded (English title)"
     if cfg.exclude_swaps and listing.property_type == "swap":
         return False, "swap excluded"
     if cfg.exclude_student_housing and listing.property_type == "student":
@@ -65,7 +79,10 @@ def matches_search(listing: Listing, cfg: SearchConfig) -> tuple[bool, str | Non
             continue
         if cleaned == "værelse":
             # Avoid rejecting "2-værelses lejlighed" / "2 værelse"; reject standalone room listings
-            if re.search(r"(?<!\d)(?<!\d-)(?<!\d )\bværelse\b|enkeltværelse|klubværelse", searchable_text):
+            if re.search(
+                r"(?<!\d)(?<!\d-)(?<!\d )\bværelse\b|enkeltværelse|klubværelse|deleværelse",
+                searchable_text,
+            ):
                 return False, f"excluded keyword {cleaned!r}"
         elif cleaned in searchable_text:
             return False, f"excluded keyword {cleaned!r}"

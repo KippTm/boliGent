@@ -25,6 +25,9 @@ def build_http_client(timeout_seconds: float = 20.0) -> httpx.Client:
     )
 
 
+RETRYABLE_STATUS_CODES = (429, 500, 502, 503, 504)
+
+
 def get_with_backoff(
     client: httpx.Client,
     url: str,
@@ -32,12 +35,16 @@ def get_with_backoff(
     max_attempts: int = 3,
     base_delay_seconds: float = 1.5,
 ) -> httpx.Response:
-    """GET a URL with polite exponential backoff on 429 and transient 5xx responses."""
+    """GET a URL with polite exponential backoff on 429, transient 5xx, and network errors.
+
+    Non-retryable 4xx responses (such as 403 Forbidden or 404 Not Found) fail immediately
+    so we never hammer a server that explicitly rejected the request.
+    """
     last_exc: Exception | None = None
     for attempt in range(1, max_attempts + 1):
         try:
             response = client.get(url)
-            if response.status_code in (429, 502, 503, 504) and attempt < max_attempts:
+            if response.status_code in RETRYABLE_STATUS_CODES and attempt < max_attempts:
                 retry_after = response.headers.get("Retry-After")
                 delay = (
                     float(retry_after)
@@ -56,7 +63,7 @@ def get_with_backoff(
                 continue
             response.raise_for_status()
             return response
-        except httpx.HTTPError as exc:
+        except httpx.RequestError as exc:
             last_exc = exc
             if attempt < max_attempts:
                 delay = base_delay_seconds * (2 ** (attempt - 1))

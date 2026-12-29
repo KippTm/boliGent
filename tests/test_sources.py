@@ -1,6 +1,9 @@
 import json
 import unittest
 
+import httpx
+
+from boligent.config import SearchConfig
 from boligent.sources.balder import BalderSource
 from boligent.sources.boligportal import BoligPortalSource
 from boligent.sources.edc import EdcSource
@@ -193,6 +196,42 @@ class TestSourceParsers(unittest.TestCase):
         self.assertTrue(item.balcony)
         self.assertTrue(item.elevator)
         self.assertTrue(item.is_unlimited)
+
+    def test_edc_fetch_uses_apartment_section_when_excluding_rooms(self) -> None:
+        requested_urls: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            requested_urls.append(str(request.url))
+            payload = {"initialCases": {"totalPages": 1, "items": []}}
+            html = f'<script type="application/json">{json.dumps(payload)}</script>'
+            return httpx.Response(200, text=html, request=request)
+
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            EdcSource().fetch(client, SearchConfig(exclude_rooms=True), max_pages=1)
+
+        self.assertTrue(all("/lejebolig/lejlighed/" in url for url in requested_urls))
+
+        requested_urls.clear()
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            EdcSource().fetch(client, SearchConfig(exclude_rooms=False), max_pages=1)
+
+        self.assertTrue(all("/lejebolig/lejlighed/" not in url for url in requested_urls))
+
+    def test_boligportal_fetch_skips_redundant_frederiksberg_query(self) -> None:
+        requested_urls: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            requested_urls.append(str(request.url))
+            payload = {"props": {"page_props": {"result_count": 0, "results": []}}}
+            html = f'<html><script id="store">{json.dumps(payload)}</script></html>'
+            return httpx.Response(200, text=html, request=request)
+
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            BoligPortalSource().fetch(client, SearchConfig(), max_pages=2)
+
+        self.assertEqual(len(requested_urls), 1)
+        self.assertIn("/lejligheder/k%C3%B8benhavn/", requested_urls[0])
+        self.assertFalse(any("frederiksberg" in url for url in requested_urls))
 
 
 if __name__ == "__main__":

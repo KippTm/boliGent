@@ -73,6 +73,34 @@ class TestFilters(unittest.TestCase):
         self.assertFalse(matches_search(listing, SearchConfig(pets_allowed=True, strict_amenities=True))[0])
         self.assertFalse(matches_search(_make_listing(pets_allowed=False), SearchConfig(pets_allowed=True))[0])
 
+    def test_english_room_exclusions_without_false_positives(self) -> None:
+        cfg = SearchConfig(exclude_rooms=True)
+        for room_title in (
+            "Room Available in Vestamager Rækkehus – Available from 18th January",
+            "Bright furnished room in Nørrebro",
+            "Room for rent in Frederiksberg",
+            "Private room in Valby",
+            "1 room in shared apartment",
+            "Roommate wanted in Amager",
+            "Deleværelse på Amager",
+        ):
+            ok, _ = matches_search(_make_listing(title=room_title), cfg)
+            self.assertFalse(ok, f"Expected room listing to be excluded: {room_title!r}")
+
+        for apt_title in (
+            "1 BEDROOM APARTMENT CLOSE TO CBS AND METRO STATION",
+            "2 room apartment in Nørrebro",
+            "Bright apartment with large living room in Valby",
+        ):
+            ok, reason = matches_search(_make_listing(title=apt_title), cfg)
+            self.assertTrue(ok, f"Expected apartment listing to pass ({reason}): {apt_title!r}")
+
+        # English rooms are allowed when exclude_rooms=False
+        allow_rooms_cfg = SearchConfig(exclude_rooms=False)
+        self.assertTrue(
+            matches_search(_make_listing(title="Room Available in Vestamager Rækkehus"), allow_rooms_cfg)[0]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

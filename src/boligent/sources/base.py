@@ -14,6 +14,7 @@ class SourceResult:
     source: str
     listings: list[Listing] = field(default_factory=list)
     error: str | None = None
+    status_code: int | None = None
 
 
 class BaseSource(ABC):

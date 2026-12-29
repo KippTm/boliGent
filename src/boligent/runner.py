@@ -6,6 +6,8 @@ import signal
 import time
 from dataclasses import dataclass, field
 
+import httpx
+
 from boligent.config import AppConfig
 from boligent.filters import matches_search
 from boligent.http import build_http_client
@@ -15,6 +17,9 @@ from boligent.sources import SourceResult, get_sources
 from boligent.store import ListingDiff, ListingStore
 
 logger = logging.getLogger(__name__)
+
+_COOLDOWN_STATUS_CODES = (403, 429)
+_RATE_LIMIT_COOLDOWN_SECONDS = 3600.0
 
 
 @dataclass(slots=True)
@@ -29,10 +34,16 @@ class RunSummary:
     diffs: list[ListingDiff] = field(default_factory=list)
 
 
-def run_once(cfg: AppConfig, *, dry_run: bool = False) -> RunSummary:
+def run_once(
+    cfg: AppConfig,
+    *,
+    dry_run: bool = False,
+    skip_sources: set[str] | None = None,
+) -> RunSummary:
     """Execute one fault-isolated scrape, filter, deduplicate, and notify cycle."""
     summary = RunSummary()
-    sources = get_sources(list(cfg.sources.enabled))
+    skipped = skip_sources or set()
+    sources = [s for s in get_sources(list(cfg.sources.enabled)) if s.name not in skipped]
     notifiers = build_notifiers(cfg.notifications)
 
     with build_http_client(timeout_seconds=cfg.sources.request_timeout_seconds) as client:
@@ -48,8 +59,11 @@ def run_once(cfg: AppConfig, *, dry_run: bool = False) -> RunSummary:
                 all_raw.extend(listings)
                 logger.info("Source %-12s fetched %d listings", source.name, len(listings))
             except Exception as exc:
+                status_code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
                 logger.warning("Source %-12s failed (isolated): %s", source.name, exc)
-                summary.source_results.append(SourceResult(source=source.name, error=str(exc)))
+                summary.source_results.append(
+                    SourceResult(source=source.name, error=str(exc), status_code=status_code)
+                )
 
         summary.fetched_total = len(all_raw)
 
@@ -125,10 +139,30 @@ def watch_loop(cfg: AppConfig) -> None:
         ", ".join(cfg.sources.enabled),
     )
 
+    cooldown_until: dict[str, float] = {}
+
     while not stop:
         started = time.monotonic()
-        summary = run_once(cfg)
-        elapsed = time.monotonic() - started
+        active_skips = {name for name, until in cooldown_until.items() if started < until}
+        for name in sorted(active_skips):
+            remaining_m = max(1, int((cooldown_until[name] - started) / 60))
+            logger.info("Source %-12s skipped (cooling down ~%dm after HTTP 403/429)", name, remaining_m)
+
+        summary = run_once(cfg, skip_sources=active_skips)
+        now = time.monotonic()
+        for res in summary.source_results:
+            if res.status_code in _COOLDOWN_STATUS_CODES:
+                cooldown_until[res.source] = now + _RATE_LIMIT_COOLDOWN_SECONDS
+                logger.warning(
+                    "Source %-12s returned HTTP %s; cooling down for %d minutes",
+                    res.source,
+                    res.status_code,
+                    int(_RATE_LIMIT_COOLDOWN_SECONDS // 60),
+                )
+            elif res.error is None:
+                cooldown_until.pop(res.source, None)
+
+        elapsed = now - started
         logger.info(
             "Cycle finished in %.1fs | fetched=%d matched=%d new/dropped=%d alerted=%d",
             elapsed,
